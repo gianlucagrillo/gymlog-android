@@ -28,6 +28,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONArray
 import java.io.File
+import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
 
@@ -52,6 +53,7 @@ class MainActivity : Activity() {
         }
         web.isHapticFeedbackEnabled = false
         web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) { pushTopInset() }
             // links outside the app (APK, GitHub…) open in the browser
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                 val u = req.url
@@ -73,6 +75,12 @@ class MainActivity : Activity() {
             }
         }
         web.addJavascriptInterface(Bridge(this), "GymlogApp")
+        // full screen under the camera cutout: tell the page how tall the cutout is
+        web.setOnApplyWindowInsetsListener { v, insets ->
+            topInsetPx = if (Build.VERSION.SDK_INT >= 28) insets.displayCutout?.safeInsetTop ?: 0 else 0
+            pushTopInset()
+            v.onApplyWindowInsets(insets)
+        }
         setContentView(web)
 
         if (savedInstanceState != null && intent?.data == null) web.restoreState(savedInstanceState)
@@ -138,6 +146,13 @@ class MainActivity : Activity() {
         c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
+    @Volatile private var topInsetPx = 0
+    private fun topInsetCss(): Int = (topInsetPx / resources.displayMetrics.density).roundToInt()
+    private fun pushTopInset() {
+        if (!::web.isInitialized) return
+        web.post { web.evaluateJavascript("document.documentElement.style.setProperty('--app-top','${topInsetCss()}px')", null) }
+    }
+
     /** Called by the page as window.GymlogApp. */
     inner class Bridge(private val ctx: Context) {
         private val vib: Vibrator = if (Build.VERSION.SDK_INT >= 31)
@@ -177,6 +192,10 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun cancelRest() { RestAlarm.cancel(ctx) }
+
+        /** Height of the camera cutout in CSS px (the page keeps its content below it). */
+        @JavascriptInterface
+        fun topInset(): Int = topInsetCss()
 
         /** Export backup: saves the file in Downloads. */
         @JavascriptInterface
