@@ -1,7 +1,6 @@
 package it.gianlucagrillo.gymlog
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
@@ -23,17 +22,37 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResultLauncher
 import androidx.core.view.WindowCompat
+import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
 import java.io.File
 import kotlin.math.roundToInt
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
 
     private lateinit var web: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+
+    // Health Connect permission screen; the answer goes back to the page
+    private val healthPerms: ActivityResultLauncher<Set<String>> =
+        registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { g ->
+            js("window.onHealthPerms && window.onHealthPerms(" + JSONObject.quote(Health.grantedJson(g).toString()) + ")")
+        }
+
+    /** Runs a snippet in the page, from any thread. */
+    private fun js(code: String) {
+        if (!::web.isInitialized) return
+        web.post { web.evaluateJavascript(code, null) }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,6 +101,14 @@ class MainActivity : Activity() {
             v.onApplyWindowInsets(insets)
         }
         setContentView(web)
+        // back button: the page closes what's open first; otherwise the app goes to the background
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                web.evaluateJavascript("(window.onAppBack && window.onAppBack()) ? 'y' : 'n'") { r ->
+                    if (r?.contains("y") != true) moveTaskToBack(true)
+                }
+            }
+        })
 
         if (savedInstanceState != null && intent?.data == null) web.restoreState(savedInstanceState)
         else web.loadUrl(urlFor(intent))
@@ -89,22 +116,23 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQ_FILE) {
             fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
             fileCallback = null
-            return
         }
-        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.data != null) web.loadUrl(urlFor(intent))
+        if (intent.data != null || intent.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE") web.loadUrl(urlFor(intent))
     }
 
     /** gymlog://connect#connect=TOKEN&prefs=… hands the GitHub connection from Chrome to the app. */
     private fun urlFor(i: Intent?): String {
+        // Health Connect asking why the app wants health data: the page shows the privacy note
+        if (i?.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" || i?.action == "android.intent.action.VIEW_PERMISSION_USAGE") return "$URL#health-privacy"
         val d = i?.data
         val frag = if (d?.scheme == "gymlog") d.encodedFragment else null
         return if (frag.isNullOrEmpty()) URL else "$URL#$frag"
@@ -128,12 +156,6 @@ class MainActivity : Activity() {
         foreground = false
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        web.evaluateJavascript("(window.onAppBack && window.onAppBack()) ? 'y' : 'n'") { r ->
-            if (r?.contains("y") != true) moveTaskToBack(true)
-        }
-    }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -192,6 +214,48 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun cancelRest() { RestAlarm.cancel(ctx) }
+
+        /** Health Connect on this phone: "ok", "update" or "none". */
+        @JavascriptInterface
+        fun healthStatus(): String = Health.status(ctx)
+
+        /** Opens the Health Connect permission screen (or Health Connect in the Play Store when it needs updating). */
+        @JavascriptInterface
+        fun healthConnect() {
+            runOnUiThread {
+                when (Health.status(ctx)) {
+                    "ok" -> healthPerms.launch(Health.PERMS)
+                    "update" -> try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata")))
+                    } catch (_: ActivityNotFoundException) {}
+                    else -> Toast.makeText(ctx, "Health Connect isn't available on this phone", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        /** Which data the page may read: answers through window.onHealthPerms. */
+        @JavascriptInterface
+        fun healthGranted() {
+            if (Health.status(ctx) != "ok") { js("window.onHealthPerms && window.onHealthPerms('[]')"); return }
+            lifecycleScope.launch {
+                val a = try { Health.grantedJson(Health.granted(ctx)) } catch (_: Exception) { JSONArray() }
+                js("window.onHealthPerms && window.onHealthPerms(" + JSONObject.quote(a.toString()) + ")")
+            }
+        }
+
+        /** Steps, weight, body fat and sleep per day from..to (YYYY-MM-DD): answers through window.onHealthData. */
+        @JavascriptInterface
+        fun healthRead(from: String, to: String) {
+            if (Health.status(ctx) != "ok") return
+            lifecycleScope.launch {
+                val out = try {
+                    Health.read(ctx, LocalDate.parse(from), LocalDate.parse(to))
+                } catch (e: Exception) {
+                    JSONObject().put("error", e.javaClass.simpleName + ": " + (e.message ?: ""))
+                }
+                js("window.onHealthData && window.onHealthData(" + JSONObject.quote(out.toString()) + ")")
+            }
+        }
 
         /** Height of the camera cutout in CSS px (the page keeps its content below it). */
         @JavascriptInterface
