@@ -97,9 +97,11 @@ object Health {
                     if (!o.has("bf")) o.put("bf", (r.percentage.value * 10).roundToLong() / 10.0)
                 }
         }
-        // sleep: counted on the day you wake up; awake time inside the session is left out
+        // sleep: counted on the day you wake up; awake time inside the session is left out. The longest
+        // session of the night also gives the bedtime and wake-up time ("bd", "wk" as HH:mm)
         if (P_SLEEP in g) {
             val minutes = HashMap<LocalDate, Long>()
+            val main = HashMap<LocalDate, SleepSessionRecord>()
             c.readRecords(ReadRecordsRequest(SleepSessionRecord::class, TimeRangeFilter.between(sI.minus(Duration.ofHours(18)), eI))).records
                 .forEach { s ->
                     val wake = s.endTime.atZone(zone).toLocalDate()
@@ -110,8 +112,15 @@ object Health {
                     val m = if (asleep.isNotEmpty()) asleep.sumOf { Duration.between(it.startTime, it.endTime).toMinutes() }
                             else Duration.between(s.startTime, s.endTime).toMinutes()
                     minutes[wake] = (minutes[wake] ?: 0L) + m
+                    val cur = main[wake]
+                    if (cur == null || Duration.between(s.startTime, s.endTime) > Duration.between(cur.startTime, cur.endTime)) main[wake] = s
                 }
+            val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
             minutes.forEach { (d, m) -> if (m >= 60) day(d).put("sl", (m / 6.0).roundToLong() / 10.0) }
+            main.forEach { (d, s) ->
+                if (Duration.between(s.startTime, s.endTime).toMinutes() < 180) return@forEach
+                day(d).put("bd", s.startTime.atZone(zone).format(hm)).put("wk", s.endTime.atZone(zone).format(hm))
+            }
         }
         return JSONObject().put("days", days).put("granted", grantedJson(g))
     }
