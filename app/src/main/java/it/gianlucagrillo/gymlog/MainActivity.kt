@@ -215,6 +215,13 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun cancelRest() { RestAlarm.cancel(ctx) }
 
+        /** The installed build (versionCode), so the page can offer updates. */
+        @JavascriptInterface
+        fun appVersion(): Int = try {
+            val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode.toInt() else @Suppress("DEPRECATION") pi.versionCode
+        } catch (_: Exception) { 0 }
+
         /** Health Connect on this phone: "ok", "update" or "none". */
         @JavascriptInterface
         fun healthStatus(): String = Health.status(ctx)
