@@ -16,3 +16,8 @@ the first weight and body-fat reading of each day (FitDays, Garmin). The page ca
 `GymlogApp.healthConnect()` (permission screen), `healthGranted()` and `healthRead(from, to)`;
 answers arrive in `window.onHealthPerms` / `window.onHealthData`. Needs Android 14+ (built in) or the
 Health Connect app. Builds with AGP 8.10.1, Kotlin 2.1.21, compileSdk 36, Gradle 8.11.1.
+Sleep also gives the bedtime and wake-up time of the main session (`bd`, `wk`) and, from build 7, the
+night awakenings inside it: minutes awake (`aw`) and how many times (`wn`).
+
+Weekly review (build 7): every Tuesday at 12:30 a notification says Scout's review is in the app
+(`ReviewAlarm`, set again each time the app opens).

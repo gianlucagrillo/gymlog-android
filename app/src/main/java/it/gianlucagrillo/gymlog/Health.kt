@@ -120,6 +120,23 @@ object Health {
             main.forEach { (d, s) ->
                 if (Duration.between(s.startTime, s.endTime).toMinutes() < 180) return@forEach
                 day(d).put("bd", s.startTime.atZone(zone).format(hm)).put("wk", s.endTime.atZone(zone).format(hm))
+                // night awakenings: awake stages between the first and the last sleep stage (awake 1,
+                // out of bed 3, awake in bed 7), back-to-back ones merged into one ("aw" minutes, "wn" count)
+                val st = s.stages.sortedBy { it.startTime }
+                val awake = setOf(1, 3, 7)
+                val first = st.indexOfFirst { it.stage !in awake && it.stage != 0 }
+                val last = st.indexOfLast { it.stage !in awake && it.stage != 0 }
+                if (first >= 0 && last > first) {
+                    var mins = 0L; var n = 0; var inAwake = false
+                    for (i in first..last) {
+                        val g = st[i]
+                        if (g.stage in awake) {
+                            mins += Duration.between(g.startTime, g.endTime).toMinutes()
+                            if (!inAwake) { n++; inAwake = true }
+                        } else inAwake = false
+                    }
+                    day(d).put("aw", mins).put("wn", n)
+                }
             }
         }
         return JSONObject().put("days", days).put("granted", grantedJson(g))

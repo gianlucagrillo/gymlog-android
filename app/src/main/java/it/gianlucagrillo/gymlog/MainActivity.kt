@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
         foreground = true
         // back in the app: no need for the rest notification any more
         RestAlarm.dismiss(this)
+        ReviewAlarm.schedule(this)
         if (::web.isInitialized && web.url != null) web.evaluateJavascript("window.onAppResume && window.onAppResume()", null)
     }
 

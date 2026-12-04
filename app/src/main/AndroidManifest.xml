@@ -53,5 +53,6 @@
             </intent-filter>
         </activity-alias>
         <receiver android:name=".RestAlarmReceiver" android:exported="false" />
+        <receiver android:name=".ReviewAlarmReceiver" android:exported="false" />
     </application>
 </manifest>
