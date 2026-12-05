@@ -241,6 +241,10 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun takeWater(): String = WaterStore.take(ctx)
 
+        /** The cards marked done by tapping their notification (build 15): [[date, id]], then cleared. */
+        @JavascriptInterface
+        fun takeDone(): String = DayDone.take(ctx)
+
         /** The installed build (versionCode), so the page can offer updates. */
         @JavascriptInterface
         fun appVersion(): Int = try {

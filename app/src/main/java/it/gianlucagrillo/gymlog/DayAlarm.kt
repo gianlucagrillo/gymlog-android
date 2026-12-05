@@ -81,7 +81,13 @@ object DayAlarm {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Your day", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "Meals, the gym and the checks, at their time"
         })
-        val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        // a card closed by Done (build 15): tapping the notification marks it done, without opening the app
+        val doneId = o.optString("done", "")
+        val open = if (doneId.isNotEmpty())
+            PendingIntent.getBroadcast(ctx, 46, Intent(ctx, DayDoneReceiver::class.java)
+                .putExtra("day", o.optString("day", java.time.LocalDate.now().toString())).putExtra("id", doneId),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        else PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
@@ -111,4 +117,31 @@ object DayAlarm {
 
 class DayAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) = DayAlarm.fire(ctx)
+}
+
+/** The cards done from their notification ([[date, id]]), kept until the page takes them when it opens. */
+object DayDone {
+    private const val PREFS = "daydone"
+
+    fun add(ctx: Context, day: String, id: String) {
+        val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val a = try { JSONArray(sp.getString("list", "[]")) } catch (_: Exception) { JSONArray() }
+        a.put(JSONArray().put(day).put(id))
+        sp.edit().putString("list", a.toString()).apply()
+    }
+
+    fun take(ctx: Context): String {
+        val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val s = sp.getString("list", "[]") ?: "[]"
+        sp.edit().remove("list").apply()
+        return s
+    }
+}
+
+class DayDoneReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val id = intent.getStringExtra("id") ?: return
+        DayDone.add(ctx, intent.getStringExtra("day") ?: java.time.LocalDate.now().toString(), id)
+        DayAlarm.dismiss(ctx)
+    }
 }

@@ -55,6 +55,7 @@
         <receiver android:name=".RestAlarmReceiver" android:exported="false" />
         <receiver android:name=".ReviewAlarmReceiver" android:exported="false" />
         <receiver android:name=".DayAlarmReceiver" android:exported="false" />
+        <receiver android:name=".DayDoneReceiver" android:exported="false" />
         <!-- the water widget (build 10) -->
         <receiver android:name=".WaterWidget" android:exported="false">
             <intent-filter>

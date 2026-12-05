@@ -44,3 +44,5 @@ widget and closes the notification. Water-only items (`aim`, the plan's total by
 and 15:00 only if today's water is still under the aim; their text adds "X of Y L so far".
 
 Colours (build 13): one orange, Nitro #FB5607, for the notifications' accent and the water widget. Build 14 removes the teal: the widget's label and full bar are cream #EADCC8.
+
+Done from the notification (build 15): a reminder whose card is closed by Done (breakfast, lunch, the plan's meals) carries `done` and `day`; tapping it records `[day, id]` (`DayDone`, `DayDoneReceiver`) and closes the notification without opening the app. The page takes them with `GymlogApp.takeDone()` when it opens or comes back.
