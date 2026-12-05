@@ -46,3 +46,5 @@ and 15:00 only if today's water is still under the aim; their text adds "X of Y 
 Colours (build 13): one orange, Nitro #FB5607, for the notifications' accent and the water widget. Build 14 removes the teal: the widget's label and full bar are cream #EADCC8.
 
 Done from the notification (build 15): a reminder whose card is closed by Done (breakfast, lunch, the plan's meals) carries `done` and `day`; tapping it records `[day, id]` (`DayDone`, `DayDoneReceiver`) and closes the notification without opening the app. The page takes them with `GymlogApp.takeDone()` when it opens or comes back.
+
+Build 16: the app opens again on the version that was open last, the real one or the test copy (prefs `app`/`beta`, set in `onPageFinished`), so the widget and the reminders keep talking to the page in use; `gymlog://connect` links still open the real one. The water widget gets some motion: the bar slides to its new length after a tap (`slide`: a full update, then 14 partial updates of the bar over 0.42 s, inside `goAsync`), the buttons ripple when pressed, and the root is `@android:id/background` so that on Android 12+ the widget grows into the app when tapped.

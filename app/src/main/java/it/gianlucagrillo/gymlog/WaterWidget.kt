@@ -4,9 +4,13 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONArray
@@ -17,6 +21,7 @@ import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
@@ -83,10 +88,11 @@ class WaterWidget : AppWidgetProvider() {
     override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
         if (intent.action == ACTION_ADD) {
+            val from = barOf(ctx)
             WaterStore.add(ctx, intent.getDoubleExtra(EXTRA_DELTA, 0.0))
             // logged from a notification's button: that notification has done its job
             if (intent.getBooleanExtra(EXTRA_DISMISS, false)) DayAlarm.dismiss(ctx)
-            updateAll(ctx)
+            slide(ctx, from, goAsync())
         } else if (intent.action == ACTION_REFRESH) updateAll(ctx)
     }
 
@@ -95,6 +101,48 @@ class WaterWidget : AppWidgetProvider() {
         const val ACTION_REFRESH = "it.gianlucagrillo.gymlog.WATER_REFRESH"
         const val EXTRA_DELTA = "delta"
         const val EXTRA_DISMISS = "dismiss"
+
+        private val ui by lazy { Handler(Looper.getMainLooper()) }
+        private val SLIDE = Any()
+        private const val FRAMES = 14
+        private const val SLIDE_MS = 420L
+        /** The bar's length on screen while it slides (‰ of the target), -1 when still. */
+        private var shown = -1
+        private val waiting = mutableListOf<BroadcastReceiver.PendingResult>()
+
+        private fun barOf(ctx: Context): Int {
+            val (total, target) = WaterStore.state(ctx)
+            return if (target > 0) min(1000, (total / target * 1000).roundToInt()) else 0
+        }
+
+        /** After a tap (build 16): the number and the label change at once, the bar slides to its new length. */
+        private fun slide(ctx: Context, from0: Int, done: BroadcastReceiver.PendingResult?) {
+            val mgr = AppWidgetManager.getInstance(ctx)
+            val ids = mgr.getAppWidgetIds(ComponentName(ctx, WaterWidget::class.java))
+            val from = if (shown >= 0) shown else from0
+            val to = barOf(ctx)
+            ui.removeCallbacksAndMessages(SLIDE)
+            done?.let { waiting.add(it) }
+            if (ids.isEmpty() || from == to) { shown = -1; updateAll(ctx); finishWaiting(); return }
+            for (id in ids) mgr.updateAppWidget(id, views(ctx, from))
+            val start = SystemClock.uptimeMillis()
+            for (i in 1..FRAMES) {
+                ui.postAtTime({
+                    if (i < FRAMES) {
+                        val e = 1 - (1 - i.toDouble() / FRAMES).pow(3)
+                        shown = (from + (to - from) * e).roundToInt()
+                        val rv = RemoteViews(ctx.packageName, R.layout.widget_water)
+                        rv.setProgressBar(R.id.w_bar, 1000, shown, false)
+                        for (id in ids) mgr.partiallyUpdateAppWidget(id, rv)
+                    } else { shown = -1; updateAll(ctx); finishWaiting() }
+                }, SLIDE, start + SLIDE_MS * i / FRAMES)
+            }
+        }
+
+        private fun finishWaiting() {
+            waiting.forEach { try { it.finish() } catch (_: Exception) {} }
+            waiting.clear()
+        }
 
         fun updateAll(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
@@ -149,26 +197,28 @@ class WaterWidget : AppWidgetProvider() {
             PendingIntent.getBroadcast(ctx, req, Intent(ctx, WaterWidget::class.java).setAction(ACTION_ADD).putExtra(EXTRA_DELTA, delta),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        fun views(ctx: Context): RemoteViews {
+        /** [bar] set: the bar is sliding and shows that length (‰); the full cream bar waits for the end. */
+        fun views(ctx: Context, bar: Int? = null): RemoteViews {
             val (total, target) = WaterStore.state(ctx)
             val plan = WaterStore.plan(ctx)
-            val pct = if (target > 0) min(100, (total / target * 100).roundToInt()) else 0
-            val ok = target > 0 && total >= target
+            val pm = if (target > 0) min(1000, (total / target * 1000).roundToInt()) else 0
+            val ok = target > 0 && total >= target && bar == null
             val now = LocalTime.now().let { it.hour * 60 + it.minute }
             val aim = plan.filter { it.first <= now }.sumOf { it.second }
             val (lab, col) = label(total, target, plan)
             return RemoteViews(ctx.packageName, R.layout.widget_water).apply {
                 setTextViewText(R.id.w_lab, lab)
                 setTextColor(R.id.w_lab, col)
-                setProgressBar(R.id.w_pace, 100, if (target > 0) min(100, (aim / target * 100).roundToInt()) else 0, false)
+                setProgressBar(R.id.w_pace, 1000, if (target > 0) min(1000, (aim / target * 1000).roundToInt()) else 0, false)
                 setTextViewText(R.id.w_val, fmt(total))
                 setTextViewText(R.id.w_of, "/ " + fmt(target) + " L")
-                setProgressBar(R.id.w_bar, 100, pct, false)
+                setProgressBar(R.id.w_bar, 1000, bar ?: pm, false)
                 setViewVisibility(R.id.w_bar, if (ok) View.GONE else View.VISIBLE)
                 setViewVisibility(R.id.w_bar_ok, if (ok) View.VISIBLE else View.GONE)
                 setOnClickPendingIntent(R.id.w_add, tap(ctx, 41, 0.5))
                 setOnClickPendingIntent(R.id.w_less, tap(ctx, 42, -0.5))
-                setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(ctx, 43,
+                // the root is @android:id/background: on Android 12+ the widget grows into the app when tapped
+                setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(ctx, 43,
                     Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             }

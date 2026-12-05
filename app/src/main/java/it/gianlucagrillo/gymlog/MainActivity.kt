@@ -72,7 +72,13 @@ class MainActivity : ComponentActivity() {
         }
         web.isHapticFeedbackEnabled = false
         web.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView, url: String?) { pushTopInset() }
+            override fun onPageFinished(view: WebView, url: String?) {
+                pushTopInset()
+                // the app opens again on the version that was open last, the real one or the test copy (build 16)
+                val path = url?.let { Uri.parse(it).path } ?: return
+                val beta = when { path.startsWith("/gymlog-beta/") -> true; path.startsWith("/gymlog/") -> false; else -> return }
+                getSharedPreferences("app", Context.MODE_PRIVATE).edit().putBoolean("beta", beta).apply()
+            }
             // links outside the app (APK, GitHub…) open in the browser
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                 val u = req.url
@@ -129,13 +135,16 @@ class MainActivity : ComponentActivity() {
         if (intent.data != null || intent.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE") web.loadUrl(urlFor(intent))
     }
 
+    /** Where the app opens: the version that was open last (the widget and the reminders talk to the page that is open). */
+    private fun home(): String = if (getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("beta", false)) BETA_URL else URL
+
     /** gymlog://connect#connect=TOKEN&prefs=… hands the GitHub connection from Chrome to the app. */
     private fun urlFor(i: Intent?): String {
         // Health Connect asking why the app wants health data: the page shows the privacy note
-        if (i?.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" || i?.action == "android.intent.action.VIEW_PERMISSION_USAGE") return "$URL#health-privacy"
+        if (i?.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" || i?.action == "android.intent.action.VIEW_PERMISSION_USAGE") return "${home()}#health-privacy"
         val d = i?.data
         val frag = if (d?.scheme == "gymlog") d.encodedFragment else null
-        return if (frag.isNullOrEmpty()) URL else "$URL#$frag"
+        return if (frag.isNullOrEmpty()) home() else "$URL#$frag"
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -324,6 +333,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val URL = "https://gianlucagrillo.github.io/gymlog/?app=android"
+        const val BETA_URL = "https://gianlucagrillo.github.io/gymlog-beta/?app=android"
         const val BG = 0xFF0B0605.toInt()
         private const val REQ_FILE = 7
         @Volatile var foreground = false
