@@ -85,7 +85,7 @@ object DayAlarm {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
-            .setColor(0xFFFFA162.toInt())
+            .setColor(0xFFFB5607.toInt())
             .setContentTitle(o.optString("title", "Winter Arc"))
             .setContentIntent(open)
             .setAutoCancel(true)

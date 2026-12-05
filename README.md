@@ -42,3 +42,5 @@ or "DONE FOR TODAY"; it wakes itself at each drink to change the label.
 Water in the notifications (build 12): a day item with `water` gets a "+½ L" button that logs it like the
 widget and closes the notification. Water-only items (`aim`, the plan's total by then) ring at 07:45, 10:30
 and 15:00 only if today's water is still under the aim; their text adds "X of Y L so far".
+
+Colours (build 13): one orange, Nitro #FB5607, for the notifications' accent and the water widget.

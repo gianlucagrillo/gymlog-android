@@ -116,7 +116,7 @@ class WaterWidget : AppWidgetProvider() {
 
         private const val SIPS = 21 * 60
         private const val TEAL = 0xFF7FB3B8.toInt()
-        private const val ORANGE = 0xFFFB8A4C.toInt()
+        private const val ORANGE = 0xFFFB5607.toInt()
         private const val GREY = 0xFF9C9384.toInt()
 
         private fun frac(l: Double) = WaterStore.frac(l)

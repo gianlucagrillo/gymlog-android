@@ -61,7 +61,7 @@ object RestAlarm {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
-            .setColor(0xFFFFA162.toInt())
+            .setColor(0xFFFB5607.toInt())
             .setContentTitle(p.getString("title", "Rest over"))
             .setContentText(p.getString("text", null))
             .setCategory(Notification.CATEGORY_ALARM)

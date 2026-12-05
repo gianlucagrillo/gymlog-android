@@ -49,7 +49,7 @@ object ReviewAlarm {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
-            .setColor(0xFFFFA162.toInt())
+            .setColor(0xFFFB5607.toInt())
             .setContentTitle("Weekly review")
             .setContentText("Scout's look at last week is in Winter Arc")
             .setContentIntent(open)
