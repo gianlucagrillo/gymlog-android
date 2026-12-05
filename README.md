@@ -21,3 +21,7 @@ night awakenings inside it: minutes awake (`aw`) and how many times (`wn`).
 
 Weekly review (build 7): every Tuesday at 12:30 a notification says Scout's review is in the app
 (`ReviewAlarm`, set again each time the app opens).
+
+Your day (build 8): the page sends `GymlogApp.dayAlarms(json)` with today's and tomorrow's items that take
+its Now card (`[{at, end, title, text}]`, epoch ms) whenever they change; `DayAlarm` rings at each one with
+a notification (only with the app in the background, gone at `end`). Channel "Your day".

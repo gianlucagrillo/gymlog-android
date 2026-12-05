@@ -149,6 +149,9 @@ class MainActivity : ComponentActivity() {
         // back in the app: no need for the rest notification any more
         RestAlarm.dismiss(this)
         ReviewAlarm.schedule(this)
+        // the day's reminders: the card is on screen now; the next one is set again (after a reboot too)
+        DayAlarm.dismiss(this)
+        DayAlarm.scheduleNext(this)
         if (::web.isInitialized && web.url != null) web.evaluateJavascript("window.onAppResume && window.onAppResume()", null)
     }
 
@@ -215,6 +218,10 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun cancelRest() { RestAlarm.cancel(ctx) }
+
+        /** The day's reminders, JSON [{at, end, title, text}] in epoch ms: replaces the previous list (build 8). */
+        @JavascriptInterface
+        fun dayAlarms(json: String) { DayAlarm.set(ctx, json) }
 
         /** The installed build (versionCode), so the page can offer updates. */
         @JavascriptInterface
