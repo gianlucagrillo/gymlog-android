@@ -18,9 +18,12 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
         <TextView
+            android:id="@+id/w_lab"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:text="WATER"
             android:textColor="#7FB3B8"
             android:textSize="11sp"
@@ -56,6 +59,17 @@
             android:layout_width="0dp"
             android:layout_height="8dp"
             android:layout_weight="1">
+            <!-- where you should be by now -->
+            <ProgressBar
+                android:id="@+id/w_pace"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="8dp"
+                android:minHeight="8dp"
+                android:maxHeight="8dp"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/widget_bar_pace" />
             <ProgressBar
                 android:id="@+id/w_bar"
                 style="?android:attr/progressBarStyleHorizontal"

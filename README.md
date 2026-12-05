@@ -33,3 +33,8 @@ a notification (only with the app in the background, gone at `end`). Channel "Yo
 Water widget (build 10): a home-screen widget (4 × 1, resizable) with today's litres, a bar to the target
 and −½ / +½ L. The page keeps the log: `GymlogApp.water(date, litres, target)` updates the widget, and when
 the page opens it takes the widget's taps with `GymlogApp.takeWater()` (`{date: litres}`, then cleared).
+
+When to drink (build 11): the page also sends `GymlogApp.waterPlan(date, json)`, the day's drinks as
+`[[minute, litres], …]`. The widget shows where you should be by now as a darker bar under the real one,
+and its label says the next drink ("NEXT ½ L · 15:00"), how far behind you are, "SIPS ONLY NOW" after 21:00
+or "DONE FOR TODAY"; it wakes itself at each drink to change the label.

@@ -1,5 +1,6 @@
 package it.gianlucagrillo.gymlog
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -8,8 +9,11 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
@@ -48,6 +52,17 @@ object WaterStore {
         p(ctx).edit().putString("pending", m.toString()).apply()
     }
 
+    /** When to drink: [[minute of the day, litres], …] from the page (5 Dec 2026). */
+    @Synchronized fun setPlan(ctx: Context, date: String, json: String) {
+        if (try { JSONArray(json); true } catch (_: Exception) { false }) p(ctx).edit().putString("plan", json).putString("planDate", date).apply()
+    }
+
+    /** The plan (today's, or the last one: the days are alike), as (minute, litres). */
+    @Synchronized fun plan(ctx: Context): List<Pair<Int, Double>> {
+        val a = try { JSONArray(p(ctx).getString("plan", "[]")) } catch (_: Exception) { JSONArray() }
+        return (0 until a.length()).mapNotNull { i -> a.optJSONArray(i)?.let { Pair(it.optInt(0), it.optDouble(1)) } }
+    }
+
     @Synchronized fun take(ctx: Context): String {
         val s = pending(ctx).toString()
         p(ctx).edit().putString("pending", "{}").apply()
@@ -65,16 +80,53 @@ class WaterWidget : AppWidgetProvider() {
         if (intent.action == ACTION_ADD) {
             WaterStore.add(ctx, intent.getDoubleExtra(EXTRA_DELTA, 0.0))
             updateAll(ctx)
-        }
+        } else if (intent.action == ACTION_REFRESH) updateAll(ctx)
     }
 
     companion object {
         const val ACTION_ADD = "it.gianlucagrillo.gymlog.WATER_ADD"
+        const val ACTION_REFRESH = "it.gianlucagrillo.gymlog.WATER_REFRESH"
         const val EXTRA_DELTA = "delta"
 
         fun updateAll(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
-            for (id in mgr.getAppWidgetIds(ComponentName(ctx, WaterWidget::class.java))) mgr.updateAppWidget(id, views(ctx))
+            val ids = mgr.getAppWidgetIds(ComponentName(ctx, WaterWidget::class.java))
+            for (id in ids) mgr.updateAppWidget(id, views(ctx))
+            if (ids.isNotEmpty()) refreshAtNextDrink(ctx)
+        }
+
+        // the label changes at each drink of the plan, at 21:00 and at midnight: wake the widget then
+        private fun refreshAtNextDrink(ctx: Context) {
+            val now = LocalTime.now().let { it.hour * 60 + it.minute }
+            val marks = WaterStore.plan(ctx).map { it.first } + listOf(SIPS, 24 * 60)
+            val next = marks.filter { it > now }.minOrNull() ?: (24 * 60)
+            val at = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).plusMinutes(next.toLong()).toInstant().toEpochMilli() + 5000
+            val pi = PendingIntent.getBroadcast(ctx, 44, Intent(ctx, WaterWidget::class.java).setAction(ACTION_REFRESH),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, at, pi)
+        }
+
+        private const val SIPS = 21 * 60
+        private const val TEAL = 0xFF7FB3B8.toInt()
+        private const val ORANGE = 0xFFFB8A4C.toInt()
+        private const val GREY = 0xFF9C9384.toInt()
+
+        private fun frac(l: Double) = when (l) { 0.25 -> "¼"; 0.5 -> "½"; 0.75 -> "¾"; else -> fmt(l) }
+
+        /** What the label says: done, behind, sips only, or the next drink. */
+        private fun label(total: Double, target: Double, plan: List<Pair<Int, Double>>): Pair<String, Int> {
+            val now = LocalTime.now().let { it.hour * 60 + it.minute }
+            val aim = plan.filter { it.first <= now }.sumOf { it.second }
+            val next = plan.filter { it.first > now }.minByOrNull { it.first }
+            val behind = Math.round((aim - total) * 4) / 4.0
+            return when {
+                target > 0 && total >= target -> Pair("DONE FOR TODAY", TEAL)
+                // late in the evening, catching up would cost sleep
+                now >= SIPS -> Pair("SIPS ONLY NOW", GREY)
+                behind >= 0.5 -> Pair(frac(behind) + " L BEHIND", ORANGE)
+                next != null -> Pair("NEXT " + frac(next.second) + " L · " + String.format(Locale.US, "%02d:%02d", next.first / 60, next.first % 60), TEAL)
+                else -> Pair("WATER", TEAL)
+            }
         }
 
         private fun fmt(v: Double): String =
@@ -86,9 +138,16 @@ class WaterWidget : AppWidgetProvider() {
 
         fun views(ctx: Context): RemoteViews {
             val (total, target) = WaterStore.state(ctx)
+            val plan = WaterStore.plan(ctx)
             val pct = if (target > 0) min(100, (total / target * 100).roundToInt()) else 0
             val ok = target > 0 && total >= target
+            val now = LocalTime.now().let { it.hour * 60 + it.minute }
+            val aim = plan.filter { it.first <= now }.sumOf { it.second }
+            val (lab, col) = label(total, target, plan)
             return RemoteViews(ctx.packageName, R.layout.widget_water).apply {
+                setTextViewText(R.id.w_lab, lab)
+                setTextColor(R.id.w_lab, col)
+                setProgressBar(R.id.w_pace, 100, if (target > 0) min(100, (aim / target * 100).roundToInt()) else 0, false)
                 setTextViewText(R.id.w_val, fmt(total))
                 setTextViewText(R.id.w_of, "/ " + fmt(target) + " L")
                 setProgressBar(R.id.w_bar, 100, pct, false)

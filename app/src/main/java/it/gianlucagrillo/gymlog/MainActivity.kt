@@ -230,6 +230,13 @@ class MainActivity : ComponentActivity() {
             WaterWidget.updateAll(ctx)
         }
 
+        /** When to drink today, JSON [[minute, litres], …], for the widget's label and pace bar (build 11). */
+        @JavascriptInterface
+        fun waterPlan(date: String, json: String) {
+            WaterStore.setPlan(ctx, date, json)
+            WaterWidget.updateAll(ctx)
+        }
+
         /** What was added on the widget since the page last asked, JSON {date: litres}; then cleared. */
         @JavascriptInterface
         fun takeWater(): String = WaterStore.take(ctx)
