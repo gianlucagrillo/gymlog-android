@@ -29,3 +29,7 @@ Weekly review (build 7): every Tuesday at 12:30 a notification says Scout's revi
 Your day (build 8): the page sends `GymlogApp.dayAlarms(json)` with today's and tomorrow's items that take
 its Now card (`[{at, end, title, text}]`, epoch ms) whenever they change; `DayAlarm` rings at each one with
 a notification (only with the app in the background, gone at `end`). Channel "Your day".
+
+Water widget (build 10): a home-screen widget (4 × 1, resizable) with today's litres, a bar to the target
+and −½ / +½ L. The page keeps the log: `GymlogApp.water(date, litres, target)` updates the widget, and when
+the page opens it takes the widget's taps with `GymlogApp.takeWater()` (`{date: litres}`, then cleared).

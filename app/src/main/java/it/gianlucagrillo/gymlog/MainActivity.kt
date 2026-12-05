@@ -223,6 +223,17 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun dayAlarms(json: String) { DayAlarm.set(ctx, json) }
 
+        /** Today's water and target from the page, for the home-screen widget (build 10). */
+        @JavascriptInterface
+        fun water(date: String, litres: String, target: String) {
+            WaterStore.fromPage(ctx, date, litres.toDoubleOrNull() ?: 0.0, target.toDoubleOrNull() ?: 0.0)
+            WaterWidget.updateAll(ctx)
+        }
+
+        /** What was added on the widget since the page last asked, JSON {date: litres}; then cleared. */
+        @JavascriptInterface
+        fun takeWater(): String = WaterStore.take(ctx)
+
         /** The installed build (versionCode), so the page can offer updates. */
         @JavascriptInterface
         fun appVersion(): Int = try {
