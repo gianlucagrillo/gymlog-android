@@ -38,3 +38,7 @@ When to drink (build 11): the page also sends `GymlogApp.waterPlan(date, json)`,
 `[[minute, litres], …]`. The widget shows where you should be by now as a darker bar under the real one,
 and its label says the next drink ("NEXT ½ L · 15:00"), how far behind you are, "SIPS ONLY NOW" after 21:00
 or "DONE FOR TODAY"; it wakes itself at each drink to change the label.
+
+Water in the notifications (build 12): a day item with `water` gets a "+½ L" button that logs it like the
+widget and closes the notification. Water-only items (`aim`, the plan's total by then) ring at 07:45, 10:30
+and 15:00 only if today's water is still under the aim; their text adds "X of Y L so far".

@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -64,8 +65,15 @@ object DayAlarm {
             val at = o.optLong("at")
             if (at <= now + 1000 && at > now - 10 * 60 * 1000L) due = o
         }
-        if (due != null && !MainActivity.foreground) notify(ctx, due, now)
+        if (due != null && !MainActivity.foreground && !drunkAlready(ctx, due)) notify(ctx, due, now)
         scheduleNext(ctx)
+    }
+
+    // a water-only reminder (it has an aim) stays quiet if you've already drunk that much today
+    private fun drunkAlready(ctx: Context, o: JSONObject): Boolean {
+        if (!o.has("aim")) return false
+        if (o.optString("date") != java.time.LocalDate.now().toString()) return false
+        return WaterStore.state(ctx).first >= o.optDouble("aim", 0.0)
     }
 
     private fun notify(ctx: Context, o: JSONObject, now: Long) {
@@ -81,7 +89,14 @@ object DayAlarm {
             .setContentTitle(o.optString("title", "Winter Arc"))
             .setContentIntent(open)
             .setAutoCancel(true)
-        val text = o.optString("text", "")
+        var text = o.optString("text", "")
+        val water = o.optDouble("water", 0.0)
+        if (o.has("aim")) {
+            val (total, target) = WaterStore.state(ctx)
+            text += " · " + WaterStore.fmt(total) + " of " + WaterStore.fmt(target) + " L so far"
+        }
+        if (water > 0) b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_stat),
+            "+" + WaterStore.frac(water) + " L", WaterWidget.addIntent(ctx, water)).build())
         if (text.isNotEmpty()) b.setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
         // gone when its time is over
         val end = o.optLong("end", 0)

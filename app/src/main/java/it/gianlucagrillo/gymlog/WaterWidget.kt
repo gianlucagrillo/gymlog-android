@@ -63,6 +63,11 @@ object WaterStore {
         return (0 until a.length()).mapNotNull { i -> a.optJSONArray(i)?.let { Pair(it.optInt(0), it.optDouble(1)) } }
     }
 
+    fun fmt(v: Double): String =
+        if (v == Math.floor(v)) v.toInt().toString() else String.format(Locale.US, "%.2f", v).trimEnd('0').trimEnd('.')
+
+    fun frac(l: Double) = when (l) { 0.25 -> "¼"; 0.5 -> "½"; 0.75 -> "¾"; else -> fmt(l) }
+
     @Synchronized fun take(ctx: Context): String {
         val s = pending(ctx).toString()
         p(ctx).edit().putString("pending", "{}").apply()
@@ -79,6 +84,8 @@ class WaterWidget : AppWidgetProvider() {
         super.onReceive(ctx, intent)
         if (intent.action == ACTION_ADD) {
             WaterStore.add(ctx, intent.getDoubleExtra(EXTRA_DELTA, 0.0))
+            // logged from a notification's button: that notification has done its job
+            if (intent.getBooleanExtra(EXTRA_DISMISS, false)) DayAlarm.dismiss(ctx)
             updateAll(ctx)
         } else if (intent.action == ACTION_REFRESH) updateAll(ctx)
     }
@@ -87,6 +94,7 @@ class WaterWidget : AppWidgetProvider() {
         const val ACTION_ADD = "it.gianlucagrillo.gymlog.WATER_ADD"
         const val ACTION_REFRESH = "it.gianlucagrillo.gymlog.WATER_REFRESH"
         const val EXTRA_DELTA = "delta"
+        const val EXTRA_DISMISS = "dismiss"
 
         fun updateAll(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
@@ -111,7 +119,13 @@ class WaterWidget : AppWidgetProvider() {
         private const val ORANGE = 0xFFFB8A4C.toInt()
         private const val GREY = 0xFF9C9384.toInt()
 
-        private fun frac(l: Double) = when (l) { 0.25 -> "¼"; 0.5 -> "½"; 0.75 -> "¾"; else -> fmt(l) }
+        private fun frac(l: Double) = WaterStore.frac(l)
+
+        /** The +½ L button of a notification: logs the drink like the widget, then closes the notification. */
+        fun addIntent(ctx: Context, litres: Double): PendingIntent =
+            PendingIntent.getBroadcast(ctx, 45, Intent(ctx, WaterWidget::class.java).setAction(ACTION_ADD)
+                .putExtra(EXTRA_DELTA, litres).putExtra(EXTRA_DISMISS, true),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         /** What the label says: done, behind, sips only, or the next drink. */
         private fun label(total: Double, target: Double, plan: List<Pair<Int, Double>>): Pair<String, Int> {
@@ -129,8 +143,7 @@ class WaterWidget : AppWidgetProvider() {
             }
         }
 
-        private fun fmt(v: Double): String =
-            if (v == Math.floor(v)) v.toInt().toString() else String.format(Locale.US, "%.2f", v).trimEnd('0').trimEnd('.')
+        private fun fmt(v: Double) = WaterStore.fmt(v)
 
         private fun tap(ctx: Context, req: Int, delta: Double): PendingIntent =
             PendingIntent.getBroadcast(ctx, req, Intent(ctx, WaterWidget::class.java).setAction(ACTION_ADD).putExtra(EXTRA_DELTA, delta),
