@@ -1,4 +1,8 @@
-# Gym log (Android)
+# Winter Arc (Android)
+
+The app was called Gym log until build 9 (5 Dec 2026); the package id, the repo and the page address keep
+the old name, so it updates in place and keeps its data. Icon: WIN / TER in Anton, cut by the icon's edge
+(vector foreground `drawable/ic_launcher_foreground`, ice background, monochrome layer for themed icons).
 
 Android shell for https://gianlucagrillo.github.io/gymlog/ — full screen, real vibration, screen kept on
 while resting, a rest-end alarm that rings with the screen off, file chooser and saving backups to Downloads.

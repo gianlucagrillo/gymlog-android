@@ -51,7 +51,7 @@ object ReviewAlarm {
             .setSmallIcon(R.drawable.ic_stat)
             .setColor(0xFFFFA162.toInt())
             .setContentTitle("Weekly review")
-            .setContentText("Scout's look at last week is in Gym log")
+            .setContentText("Scout's look at last week is in Winter Arc")
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

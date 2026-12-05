@@ -14,7 +14,7 @@
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
     <application
-        android:label="Gym log"
+        android:label="Winter Arc"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Gymlog"

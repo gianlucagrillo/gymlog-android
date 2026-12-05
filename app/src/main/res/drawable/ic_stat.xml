@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- dumbbell, for the rest notification -->
+<!-- WIN, for the notifications -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M3.5,7h2a1,1 0 0,1 1,1v8a1,1 0 0,1 -1,1h-2a1,1 0 0,1 -1,-1v-8a1,1 0 0,1 1,-1zM18.5,7h2a1,1 0 0,1 1,1v8a1,1 0 0,1 -1,1h-2a1,1 0 0,1 -1,-1v-8a1,1 0 0,1 1,-1zM6.5,10.75h11v2.5h-11z"/>
+    <group android:scaleX="0.34199" android:scaleY="0.34199" android:translateX="-6.4152" android:translateY="-2.7337">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M27.24 62.13 23.14 24.03H30.59L32.69 48.08L34.83 24.03H41.93L43.97 48.08L46 24.03H53.53L49.38 62.13H40.24L38.34 43.8L36.52 62.13ZM55.45 62.13V24.03H62.81V62.13ZM65.85 62.13V24.03H73.68L77.19 42.28V24.03H84.55V62.13H77.1L73.29 43.08V62.13Z"/>
+    </group>
 </vector>

@@ -78,7 +78,7 @@ object DayAlarm {
         val b = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
             .setColor(0xFFFFA162.toInt())
-            .setContentTitle(o.optString("title", "Gym log"))
+            .setContentTitle(o.optString("title", "Winter Arc"))
             .setContentIntent(open)
             .setAutoCancel(true)
         val text = o.optString("text", "")

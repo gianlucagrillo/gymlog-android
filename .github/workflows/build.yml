@@ -34,4 +34,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest gymlog.apk --title "Gym log (build ${{ github.run_number }})" --notes "Install gymlog.apk on the phone."
+          gh release create latest gymlog.apk --title "Winter Arc (build ${{ github.run_number }})" --notes "Install gymlog.apk on the phone."
