@@ -115,7 +115,7 @@ class WaterWidget : AppWidgetProvider() {
         }
 
         private const val SIPS = 21 * 60
-        private const val TEAL = 0xFF7FB3B8.toInt()
+        private const val CREAM = 0xFFEADCC8.toInt()
         private const val ORANGE = 0xFFFB5607.toInt()
         private const val GREY = 0xFF9C9384.toInt()
 
@@ -134,12 +134,12 @@ class WaterWidget : AppWidgetProvider() {
             val next = plan.filter { it.first > now }.minByOrNull { it.first }
             val behind = Math.round((aim - total) * 4) / 4.0
             return when {
-                target > 0 && total >= target -> Pair("DONE FOR TODAY", TEAL)
+                target > 0 && total >= target -> Pair("DONE FOR TODAY", CREAM)
                 // late in the evening, catching up would cost sleep
                 now >= SIPS -> Pair("SIPS ONLY NOW", GREY)
                 behind >= 0.5 -> Pair(frac(behind) + " L BEHIND", ORANGE)
-                next != null -> Pair("NEXT " + frac(next.second) + " L · " + String.format(Locale.US, "%02d:%02d", next.first / 60, next.first % 60), TEAL)
-                else -> Pair("WATER", TEAL)
+                next != null -> Pair("NEXT " + frac(next.second) + " L · " + String.format(Locale.US, "%02d:%02d", next.first / 60, next.first % 60), CREAM)
+                else -> Pair("WATER", CREAM)
             }
         }
 

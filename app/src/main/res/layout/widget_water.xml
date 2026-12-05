@@ -25,7 +25,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:text="WATER"
-            android:textColor="#7FB3B8"
+            android:textColor="#EADCC8"
             android:textSize="11sp"
             android:textStyle="bold"
             android:letterSpacing="0.14" />
