@@ -7,6 +7,7 @@ import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -70,14 +71,32 @@ object Health {
         val sI = start.atZone(zone).toInstant()
         val eI = end.atZone(zone).toInstant()
 
-        // steps: Health Connect's own daily total, which removes duplicates between watch and phone
+        // steps (build 17): Health Connect's own daily total takes, minute by minute, the app first in its priority
+        // list, so a phone left on the desk can hide what the watch counted. Each app's own total is read too and
+        // the day gets the highest one; "stBy" lists them ({package: steps}) so the page can show where they came from
         if (P_STEPS in g) {
             val res = c.aggregateGroupByPeriod(
                 AggregateGroupByPeriodRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(start, end), Period.ofDays(1))
             )
+            val per = HashMap<LocalDate, JSONObject>()
+            for (o in res.flatMap { it.result.dataOrigins }.toSet()) {
+                val one = c.aggregateGroupByPeriod(
+                    AggregateGroupByPeriodRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(start, end), Period.ofDays(1), setOf(DataOrigin(o.packageName)))
+                )
+                for (r in one) {
+                    val n = r.result[StepsRecord.COUNT_TOTAL]
+                    if (n != null && n > 0) per.getOrPut(r.startTime.toLocalDate()) { JSONObject() }.put(o.packageName, n)
+                }
+            }
             for (r in res) {
-                val n = r.result[StepsRecord.COUNT_TOTAL]
-                if (n != null && n > 0) day(r.startTime.toLocalDate()).put("st", n)
+                val d = r.startTime.toLocalDate()
+                var best = r.result[StepsRecord.COUNT_TOTAL] ?: 0L
+                val by = per[d]
+                by?.keys()?.forEach { k -> best = maxOf(best, by.optLong(k)) }
+                if (best > 0) {
+                    day(d).put("st", best)
+                    if (by != null && by.length() > 0) day(d).put("stBy", by)
+                }
             }
         }
         // weight and body fat: the first reading of each day (the morning weigh-in)
