@@ -72,13 +72,7 @@ class MainActivity : ComponentActivity() {
         }
         web.isHapticFeedbackEnabled = false
         web.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView, url: String?) {
-                pushTopInset()
-                // the app opens again on the version that was open last, the real one or the test copy (build 16)
-                val path = url?.let { Uri.parse(it).path } ?: return
-                val beta = when { path.startsWith("/gymlog-beta/") -> true; path.startsWith("/gymlog/") -> false; else -> return }
-                getSharedPreferences("app", Context.MODE_PRIVATE).edit().putBoolean("beta", beta).apply()
-            }
+            override fun onPageFinished(view: WebView, url: String?) { pushTopInset() }
             // links outside the app (APK, GitHub…) open in the browser
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                 val u = req.url
@@ -135,8 +129,9 @@ class MainActivity : ComponentActivity() {
         if (intent.data != null || intent.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE") web.loadUrl(urlFor(intent))
     }
 
-    /** Where the app opens: the version that was open last (the widget and the reminders talk to the page that is open). */
-    private fun home(): String = if (getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("beta", false)) BETA_URL else URL
+    /** Where the app opens: always the real version (build 18). The test copy never saves to GitHub, so it is only
+     *  for trying things: Settings → Test version opens it, and the next start is back on the real one. */
+    private fun home(): String = URL
 
     /** gymlog://connect#connect=TOKEN&prefs=… hands the GitHub connection from Chrome to the app. */
     private fun urlFor(i: Intent?): String {
@@ -333,7 +328,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val URL = "https://gianlucagrillo.github.io/gymlog/?app=android"
-        const val BETA_URL = "https://gianlucagrillo.github.io/gymlog-beta/?app=android"
         const val BG = 0xFF0B0605.toInt()
         private const val REQ_FILE = 7
         @Volatile var foreground = false
