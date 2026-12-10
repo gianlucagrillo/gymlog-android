@@ -52,3 +52,5 @@ Build 16: the app opens again on the version that was open last, the real one or
 Steps per app (build 17): Health Connect's daily total picks the first app in its priority list minute by minute, so a phone left on the desk can hide the watch's steps. `Health.read` also reads each app's own daily total (`dataOriginFilter`) and gives the day the highest one; `stBy` ({package: steps}) goes to the page, which shows today's split in Settings → Garmin & FitDays.
 
 Build 18: the app always opens the real version again (build 16 reopened the last one, so the test copy, which never saves to GitHub, became the daily app for two days). Settings → Test version still opens the test copy; the next start is back on the real one.
+
+Build 19: the water widget's + and − add and remove a quarter litre, like the app's tile (v77). The notifications' button still logs the planned drink (½ L).

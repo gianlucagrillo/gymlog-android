@@ -215,8 +215,9 @@ class WaterWidget : AppWidgetProvider() {
                 setProgressBar(R.id.w_bar, 1000, bar ?: pm, false)
                 setViewVisibility(R.id.w_bar, if (ok) View.GONE else View.VISIBLE)
                 setViewVisibility(R.id.w_bar_ok, if (ok) View.VISIBLE else View.GONE)
-                setOnClickPendingIntent(R.id.w_add, tap(ctx, 41, 0.5))
-                setOnClickPendingIntent(R.id.w_less, tap(ctx, 42, -0.5))
+                // a quarter litre at a time, like the app's tile (build 19); the notifications' button stays at ½ L
+                setOnClickPendingIntent(R.id.w_add, tap(ctx, 41, 0.25))
+                setOnClickPendingIntent(R.id.w_less, tap(ctx, 42, -0.25))
                 // the root is @android:id/background: on Android 12+ the widget grows into the app when tapped
                 setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(ctx, 43,
                     Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
