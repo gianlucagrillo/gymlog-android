@@ -5,6 +5,9 @@ import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -222,6 +225,39 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun cancelRest() { RestAlarm.cancel(ctx) }
+
+        /** How the page asks the other apps' music to pause (build 20). */
+        private val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        private var focus: AudioFocusRequest? = null
+
+        /**
+         * While a speech and its song play in the rests: a transient audio focus, so Spotify and the like pause and
+         * start again by themselves when it's given back. If another app takes the sound (a call), the page stops.
+         */
+        @JavascriptInterface
+        @Synchronized
+        fun audioFocus(on: Boolean): Boolean {
+            if (!on) {
+                focus?.let { audio.abandonAudioFocusRequest(it) }
+                focus = null
+                return true
+            }
+            if (focus != null) return true
+            val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build())
+                .setOnAudioFocusChangeListener { c ->
+                    if (c == AudioManager.AUDIOFOCUS_LOSS || c == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+                        js("window.onAudioFocusLost && window.onAudioFocusLost()")
+                }
+                .build()
+            // refused during a call: the page stays quiet
+            if (audio.requestAudioFocus(r) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return false
+            focus = r
+            return true
+        }
 
         /** The day's reminders, JSON [{at, end, title, text}] in epoch ms: replaces the previous list (build 8). */
         @JavascriptInterface

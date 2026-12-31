@@ -54,3 +54,5 @@ Steps per app (build 17): Health Connect's daily total picks the first app in it
 Build 18: the app always opens the real version again (build 16 reopened the last one, so the test copy, which never saves to GitHub, became the daily app for two days). Settings → Test version still opens the test copy; the next start is back on the real one.
 
 Build 19: the water widget's + and − add and remove a quarter litre, like the app's tile (v77). The notifications' button still logs the planned drink (½ L).
+
+Build 20: `GymlogApp.audioFocus(on)` asks for a transient audio focus while a speech plays during a rest, so Spotify and other players pause and start again by themselves after the set. When another app takes the sound (a call), the page gets `window.onAudioFocusLost()` and stops.
